@@ -1,10 +1,13 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { authApi } from '../api/rest/auth'
 
 function Login() {
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [error, setError] = useState('')
     const [isLoading, setIsLoading] = useState(false)
+    const navigate = useNavigate()
 
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault()
@@ -22,11 +25,36 @@ function Login() {
 
         setIsLoading(true)
 
-        
-        await new Promise((resolve) => setTimeout(resolve, 700))
+        try {
+            const response = await authApi.login({
+                username: email,
+                password,
+            })
 
-        setIsLoading(false)
-        alert(`Bienvenido ${email}`)
+            const role = String(
+                response?.role
+                ?? response?.rol
+                ?? response?.user?.role
+                ?? response?.user?.rol
+                ?? (email.toLowerCase().includes('admin') ? 'admin' : 'user'),
+            )
+
+            const fullName = String(
+                response?.name
+                ?? response?.fullName
+                ?? response?.user?.name
+                ?? response?.user?.fullName
+                ?? (role.toLowerCase() === 'admin' ? 'Admin Admin' : 'Usuario'),
+            )
+
+            localStorage.setItem('auth.role', role)
+            localStorage.setItem('auth.name', fullName)
+            navigate('/home')
+        } catch (apiError: any) {
+            setError(apiError?.message || apiError?.error || 'No se pudo iniciar sesion.')
+        } finally {
+            setIsLoading(false)
+        }
     }
 
     return (
@@ -75,6 +103,8 @@ function Login() {
                     >
                         {isLoading ? 'Entrando...' : 'Entrar'}
                     </button>
+
+                    <p className="text-center text-xs text-slate-500">Usa tus credenciales registradas.</p>
                 </form>
             </section>
         </main>
